@@ -13,9 +13,7 @@ async def main():
 
     camera.initialize()
 
-    code = 400
-    while code != 200:
-        code = await printer.initialize()
+    code = await printer.initialize()
 
     common.keep_open()
 

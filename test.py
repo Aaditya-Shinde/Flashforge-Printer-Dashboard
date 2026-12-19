@@ -1,63 +1,72 @@
-import common
 import asyncio
 import os
 import json
-from flashforge import FlashForgeClient, FiveMClientConnectionOptions, PrinterDiscovery
+import time
+from flashforge import (
+    ConnectOptions,
+    PrinterConnectionError,
+    PrinterDiscovery,
+    connect_printer,
+)
+
 from flashforge.models.machine_info import Temperature
 from dotenv import load_dotenv
 
-async def initialize():
-    global printer_client
-
-    common.printer_stats = f"data: {json.dumps({'MACHINE_STATE': 'CONNECTING'})}\n\n"
-
-    check_code = os.getenv("CHECK_CODE", "").strip()
-    expected_serial = os.getenv("EXPECTED_SERIAL_NUMBER", "").strip()
-
+load_dotenv()
+async def get_target_printer(expected_serial):
     print("Scanning network...")
     discovery = PrinterDiscovery()
     printers = await discovery.discover()
 
-    if not printers:
-        print("No printer clients found")
-        return
+    for p in printers:
+        if p.serial_number == expected_serial:
+            print(f"Printer found at {p.ip_address}")
+            return p
 
-    target_printer = printers[0]
-    if expected_serial:
-        for p in printers:
-            print(p.serial_number)
-            if p.serial_number == expected_serial:
-                target_printer = p
-                break
 
-    print(f"Printer found at {target_printer.ip_address}")
-    
-    options = FiveMClientConnectionOptions(
-        http_port=target_printer.event_port,
-        tcp_port=target_printer.command_port,
-    )
-
-    async with FlashForgeClient(
-        target_printer.ip_address,
-        target_printer.serial_number,
-        check_code,
-        options=options,
-    ) as client:
-        print(f"Connection established to {client.printer_name}")
-
-        await client.init_control()
-        print("Control session initialized")
-        printer_client = client
-
-async def poll():
+async def initialize():
     global printer_client
 
-    try:
-        status = await printer_client.get_printer_status()
-        print(status)
-            
-    except Exception as e:
-        print("ERROR: "+str(e))
+    check_code = os.getenv("FLASHFORGE_CHECK_CODE", "").strip()
+    expected_serial = os.getenv("EXPECTED_SERIAL_NUMBER", "").strip()
 
-asyncio.run(initialize())
-asyncio.run(poll())
+    if not expected_serial:
+        print("Printer Serial not set")
+        return 404
+    elif not check_code:
+        print("Printer Check Code not set")
+        return 404
+
+    target_printer = await get_target_printer(expected_serial)
+
+    options = ConnectOptions(
+        check_code=check_code
+    )
+
+    # try:
+    printer_client = await connect_printer(target_printer, options)
+
+
+    await printer_client.init_control()
+    print("Control session initialized")
+
+    asyncio.create_task(printer_client.start_status_poller())
+    return 200
+
+# asyncio.run(initialize())
+
+
+async def connect_first_printer():
+    """Discovers printers and connects to the first one."""
+    printers = await PrinterDiscovery().discover()
+    if not printers:
+        print("No printers found")
+        return None
+    check_code = os.getenv("FLASHFORGE_CHECK_CODE", "").strip() or None
+    try:
+        return await connect_printer(printers[0], ConnectOptions(check_code=check_code))
+    except PrinterConnectionError as error:
+        print(f"Could not connect: {error}")
+        return None
+
+asyncio.run(connect_first_printer())
