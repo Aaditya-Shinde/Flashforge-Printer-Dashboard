@@ -2,7 +2,14 @@ import common
 import asyncio
 import os
 import json
-from flashforge import FlashForgeClient, FiveMClientConnectionOptions, PrinterDiscovery
+from flashforge import (
+    ConnectOptions,
+    PrinterBackend,
+    PrinterConnectionError,
+    PrinterDiscovery,
+    connect_printer,
+)
+
 from flashforge.models.machine_info import Temperature
 from dotenv import load_dotenv
 
@@ -15,7 +22,7 @@ async def initialize():
 
     common.printer_stats = f"data: {json.dumps({'MACHINE_STATE': 'CONNECTING'})}\n\n"
 
-    check_code = os.getenv("CHECK_CODE", "").strip()
+    check_code = os.getenv("FLASHFORGE_CHECK_CODE", "").strip()
     expected_serial = os.getenv("EXPECTED_SERIAL_NUMBER", "").strip()
 
     common.log_event("Scanning network...")
@@ -34,24 +41,22 @@ async def initialize():
                 break
 
     common.log_event(f"Printer found at {target_printer.ip_address}")
-    
-    options = FiveMClientConnectionOptions(
-        http_port=target_printer.event_port,
-        tcp_port=target_printer.command_port,
-    )
 
-    async with FlashForgeClient(
-        target_printer.ip_address,
-        target_printer.serial_number,
-        check_code,
-        options=options,
-    ) as client:
-        common.log_event(f"Connection established to {client.printer_name}")
+    try:
+        printer_client = await connect_printer(target_printer, ConnectOptions(check_code=check_code))
 
-        await client.init_control()
+        common.log_event(f"Connection established to {printer_client.capabilities.display_name}")
+
+        await printer_client.init_control()
         common.log_event("Control session initialized")
-        printer_client = client
-        asyncio.create_task(printer.start_status_poller())
+
+        asyncio.create_task(printer_client.start_status_poller())
+        return 200
+    
+    except PrinterConnectionError:
+        common.log_event("Printer Connection Falied")
+        return 404
+
 
 async def start_status_poller():
     global printer_client
