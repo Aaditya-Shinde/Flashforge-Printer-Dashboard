@@ -19,6 +19,7 @@ attributes_to_query = ["machine_state", "cooling_fan_speed", "print_bed", "extru
 
 async def get_target_printer(expected_serial):
     while True:
+        common.printer_stats = f"data: {json.dumps({'MACHINE_STATE': 'SCANNING'})}\n\n"
         common.log_event("Scanning network...")
         discovery = PrinterDiscovery()
         printers = await discovery.discover()
@@ -34,23 +35,17 @@ async def get_target_printer(expected_serial):
                 common.log_event(f"Printer found at {p.ip_address}")
                 return p
 
-
-async def initialize():
+async def connect(target_printer):
     global printer_client
 
     common.printer_stats = f"data: {json.dumps({'MACHINE_STATE': 'CONNECTING'})}\n\n"
 
     check_code = os.getenv("FLASHFORGE_CHECK_CODE", "").strip()
-    expected_serial = os.getenv("EXPECTED_SERIAL_NUMBER", "").strip()
 
-    if not expected_serial:
-        common.log_event("Printer Serial not set")
-        return 404
-    elif not check_code:
+    if not check_code:
         common.log_event("Printer Check Code not set")
         return 404
 
-    target_printer = await get_target_printer(expected_serial)
 
     options = ConnectOptions(
         http_port=target_printer.event_port,
