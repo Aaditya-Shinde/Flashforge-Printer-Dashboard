@@ -53,10 +53,8 @@ async def connect(target_printer):
     )
 
     printer_backend = await connect_printer(target_printer, options)
-    common.log_event("Connected")
-
-    await printer_backend.init_control()
-    common.log_event("Control session initialized")
+    common.log_event(f"Connected to {printer_backend.capabilities.display_name}")
+    asyncio.create_task(start_status_poller())
 
 
 async def start_status_poller():
