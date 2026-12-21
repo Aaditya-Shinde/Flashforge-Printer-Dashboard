@@ -14,7 +14,7 @@ from flashforge.models.machine_info import Temperature
 from dotenv import load_dotenv
 
 load_dotenv()
-printer_client = None
+printer_backend = None
 attributes_to_query = ["machine_state", "cooling_fan_speed", "print_bed", "extruder"]
 
 async def get_target_printer(expected_serial):
@@ -36,7 +36,7 @@ async def get_target_printer(expected_serial):
                 return p
 
 async def connect(target_printer):
-    global printer_client
+    global printer_backend
 
     common.printer_stats = f"data: {json.dumps({'MACHINE_STATE': 'CONNECTING'})}\n\n"
 
@@ -44,7 +44,6 @@ async def connect(target_printer):
 
     if not check_code:
         common.log_event("Printer Check Code not set")
-        return 404
 
 
     options = ConnectOptions(
@@ -53,28 +52,19 @@ async def connect(target_printer):
         check_code=check_code
     )
 
-    # try:
-    printer_client = await connect_printer(target_printer, options)
-    # common.log_event(f"Connection established to {printer_client.capabilities.display_name}")
-    # except PrinterConnectionError:
-        # common.log_event("Incorrect Check Code")
-        # print(check_code)
-        # return 403
+    printer_backend = await connect_printer(target_printer, options)
+    common.log_event("Connected")
 
-
-    await printer_client.init_control()
+    await printer_backend.init_control()
     common.log_event("Control session initialized")
-
-    asyncio.create_task(printer_client.start_status_poller())
-    return 200
 
 
 async def start_status_poller():
-    global printer_client
+    global printer_backend
 
     while True:
         try:
-            status = await printer_client.get_printer_status()
+            status = await printer_backend.get_status()
             
             if status is None:
                 common.printer_stats = f"data: {json.dumps({'MACHINE_STATE': 'DISCONNECTED'})}\n\n"
@@ -103,9 +93,9 @@ async def print_file_path(file_path):
         common.log_event(f"File not Found: {file_path}")
         return
 
-    await printer_client.control.home_axes()
+    await printer_backend.control.home_axes()
     common.log_event("Axes homed successfully.")
 
     common.log_event(f"Uploading {file_path}...")
-    await printer_client.job_control.upload_file_path(file_path, start_print=True, level_before_print=False)
+    await printer_backend.job_control.upload_file_path(file_path, start_print=True, level_before_print=False)
     common.log_event("file_path upload complete.")
