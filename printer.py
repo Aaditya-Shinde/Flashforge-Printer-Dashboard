@@ -54,6 +54,7 @@ async def connect(target_printer):
 
     printer_backend = await connect_printer(target_printer, options)
     common.log_event(f"Connected to {printer_backend.capabilities.display_name}")
+    print("HI")
     asyncio.create_task(start_status_poller())
 
 
@@ -79,12 +80,13 @@ async def start_status_poller():
                     data_dictionary[attribute.upper()] = attribute_val_str
 
                 common.printer_stats = f"data: {json.dumps(data_dictionary)}\n\n"
+                print("HI")
                 
         except Exception as e:
             common.log_event("ERROR: "+str(e))
             break
         
-        await asyncio.sleep(2)
+        await asyncio.sleep(10)
 
 async def print_file_path(file_path):
     if not os.path.exists(file_path):
