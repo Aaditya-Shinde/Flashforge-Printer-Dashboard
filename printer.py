@@ -3,12 +3,7 @@ import asyncio
 import os
 import json
 import time
-from flashforge import (
-    ConnectOptions,
-    PrinterConnectionError,
-    PrinterDiscovery,
-    connect_printer,
-)
+from flashforge import ConnectOptions, PrinterDiscovery, connect_printer
 
 from flashforge.models.machine_info import Temperature
 from dotenv import load_dotenv
@@ -27,13 +22,17 @@ async def get_target_printer(expected_serial):
         if not printers:
             common.log_event("No printer clients found")
             common.log_event("Retrying in 20s")
-            time.sleep(20)
+            await asyncio.sleep(20)
             continue
 
         for p in printers:
             if p.serial_number == expected_serial:
                 common.log_event(f"Printer found at {p.ip_address}")
                 return p
+
+        common.log_event("No matching printer serial found")
+        common.log_event("Retrying in 20s")
+        await asyncio.sleep(20)
 
 async def connect(target_printer):
     global printer_backend
@@ -44,6 +43,7 @@ async def connect(target_printer):
 
     if not check_code:
         common.log_event("Printer Check Code not set")
+        return
 
 
     options = ConnectOptions(
@@ -54,8 +54,10 @@ async def connect(target_printer):
 
     printer_backend = await connect_printer(target_printer, options)
     common.log_event(f"Connected to {printer_backend.capabilities.display_name}")
-    print("HI")
-    asyncio.create_task(start_status_poller())
+    try:
+        await start_status_poller()
+    finally:
+        await printer_backend.dispose()
 
 
 async def start_status_poller():
@@ -80,7 +82,7 @@ async def start_status_poller():
                     data_dictionary[attribute.upper()] = attribute_val_str
 
                 common.printer_stats = f"data: {json.dumps(data_dictionary)}\n\n"
-                print("HI")
+            print("HI")
                 
         except Exception as e:
             common.log_event("ERROR: "+str(e))

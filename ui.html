@@ -329,17 +329,12 @@
             const printerStatsContainer = document.getElementById('printer-stats-content');
             const printerEvtSource = new EventSource('/printer_stats');
 
-            const invalidStates = new Set(["NOT_FOUND", "UNKNOWN", "ERROR", "DISCONNECTED", "CONNECTING"]);
             printerEvtSource.onmessage = function(event){
                 const data = JSON.parse(event.data);
 
-                if (invalidStates.has(data.MACHINE_STATE)) {
                     let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
-                    document.getElementById("system-nodes").innerHTML = "> ad5m_tcp: unreachable<br>"+curr[1]+"<br>";
-                } else {
-                    let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
-                    document.getElementById("system-nodes").innerHTML = "> ad5m_tcp: connected<br>"+curr[1]+"<br>";
-                }
+                    document.getElementById("system-nodes").innerHTML = `> ad5m_tcp: ${(data.MACHINE_STATE.toLower())}<br>`+curr[1]+"<br>";
+
                 printerStatsContainer.innerHTML = "";
                 for (const [key, value] of Object.entries(data)) {
                     printerStatsContainer.innerHTML += `<div>${key}: ${value}</div>`;
