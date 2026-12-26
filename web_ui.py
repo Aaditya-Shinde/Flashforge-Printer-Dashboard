@@ -45,7 +45,7 @@ def video_feed():
         return Response("CAMERA_NOT_FOUND", status=404, mimetype='text/plain')
     
     common.log_event("Camera feed started")
-    return Response(camera.generate_frames(100),
+    return Response(camera.stream_frames(100),
                     mimetype='multipart/x-mixed-replace; boundary=endofframe')
 
 @app.route('/')
