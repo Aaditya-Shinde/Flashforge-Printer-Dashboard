@@ -41,7 +41,7 @@ def main() -> None:
                 )
                 if has_frames:
                     print("Composing timelapse video (video.mp4)...")
-                    camera.compose_timelapse()
+                    camera.compose_timelapse(30)
                     print("Done.")
                 else:
                     print("No .jpg frames found in timelapse_frames/; skipping composition.")

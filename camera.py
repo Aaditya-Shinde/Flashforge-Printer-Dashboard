@@ -60,7 +60,7 @@ def save_timelapse_frame(index):
     file_path = folder/filename
     file_path.write_bytes(frame_bytes)
 
-def compose_timelapse():
+def compose_timelapse(frame_rate):
     image_folder = "timelapse_frames"
     video_name = "timelapse.mp4"
 
@@ -74,7 +74,7 @@ def compose_timelapse():
     height, width, layers = frame.shape
 
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-    video = cv2.VideoWriter(video_name, fourcc, 1, (width, height))
+    video = cv2.VideoWriter(video_name, fourcc, frame_rate, (width, height))
 
     for image in images:
         video.write(cv2.imread(os.path.join(image_folder, image)))
