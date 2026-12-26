@@ -271,75 +271,99 @@
 
     </body>
     <script>
-            function showCameraError() {
-                const wrapper = document.getElementById('stream-wrapper');
-                wrapper.innerHTML = `
-                    <div class="camera-error-box">
-                        [CAMERA NOT FOUND]
-                    </div>
-                `;
-                let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
-                document.getElementById("system-nodes").innerHTML = curr[0]+"<br>> pi_cam: unreachable<br>";
-            }
+        const streamWrapper = document.getElementById('stream-wrapper');
+        const defaultStreamHtml = streamWrapper.innerHTML;
+        const logContainer = document.getElementById('event-log-content');
+        const printerStatsContainer = document.getElementById('printer-stats-content');
 
-            function cameraNodeStatus() {
-                let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
-                document.getElementById("system-nodes").innerHTML = curr[0]+"<br>> pi_cam: streaming<br>";
-            }
-
-            function fileUploadHandler() {
-                const fileInput = document.getElementById('payload-file');
-                if (fileInput.files.length > 0) {
-                    const fileName = fileInput.files[0].name;
-                    const logContainer = document.getElementById('event-log-content');
-                    const timestamp = new Date().toTimeString().split(' ')[0];
-                    
-                    addLog(`[${timestamp}] File selected: ${fileName}`);
-                    addLog(`[${timestamp}] Pi payload buffer received successfully.`);//move to actual python backend
-                }
-            }
-
-            function addLog(logMessage){                
-                logContainer.innerHTML += `${logMessage}<br>`;
-                logContainer.scrollTop = logContainer.scrollHeight;
-            }
-
-            async function fetchInitialLogs() {
-                try {
-                    const response = await fetch('/logs');
-                    const logs = await response.json();
-                    const logContainer = document.getElementById('event-log-content');
-                    for (let i=0; i<logs.length; i++) {
-                        addLog(logs[i]);
+        async function syncCameraFeed() {
+            try {
+                const res = await fetch('/camera_status');
+                const { camera_found } = await res.json();
+                const hasErrorBox = Boolean(streamWrapper.querySelector('.camera-error-box'));
+                if (!camera_found && !hasErrorBox) {
+                    showCameraError();
+                } else if (camera_found && hasErrorBox) {
+                    streamWrapper.innerHTML = defaultStreamHtml;
+                    const img = document.getElementById('video-element');
+                    if (img) {
+                        img.src = `/video_feed?t=${Date.now()}`;
                     }
-                } catch (err) {
-                    console.error('Error loading initial logs:', err);
                 }
+            } catch (_) {
+            }
+        }
+
+        setInterval(syncCameraFeed, 1000);
+
+        function showCameraError() {
+            streamWrapper.innerHTML = `
+                <div class="camera-error-box">
+                    [CAMERA NOT FOUND]
+                </div>
+            `;
+            let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
+            document.getElementById("system-nodes").innerHTML = (curr[0] || "> ad5m_tcp: unknown") + "<br>> pi_cam: unreachable<br>";
+        }
+
+        function cameraNodeStatus() {
+            let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
+            document.getElementById("system-nodes").innerHTML = (curr[0] || "> ad5m_tcp: unknown") + "<br>> pi_cam: streaming<br>";
+        }
+
+        function fileUploadHandler() {
+            const fileInput = document.getElementById('payload-file');
+            if (fileInput.files.length > 0) {
+                const fileName = fileInput.files[0].name;
+                const timestamp = new Date().toTimeString().split(' ')[0];
+
+                addLog(`[${timestamp}] File selected: ${fileName}`);
+                addLog(`[${timestamp}] Pi payload buffer received successfully.`);
+            }
+        }
+
+        function addLog(logMessage) {
+            if (logMessage === undefined || logMessage === null) {
+                return;
+            }
+            logContainer.innerHTML += `${logMessage}<br>`;
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        async function fetchInitialLogs() {
+            try {
+                const response = await fetch('/logs');
+                const logs = await response.json();
+                for (let i = 0; i < logs.length; i++) {
+                    addLog(logs[i]);
+                }
+            } catch (err) {
+                console.error('Error loading initial logs:', err);
+            }
+        }
+
+        fetchInitialLogs();
+
+        const logEvtSource = new EventSource('/stream_logs');
+        logEvtSource.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            addLog(data.log);
+        };
+
+        const printerEvtSource = new EventSource('/printer_stats');
+        printerEvtSource.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+
+            if (data.MACHINE_STATE) {
+                let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
+                document.getElementById("system-nodes").innerHTML = `> ad5m_tcp: ${data.MACHINE_STATE.toLowerCase()}<br>` + (curr[1] || "> pi_cam: unknown") + "<br>";
             }
 
-            fetchInitialLogs();
-
-            const logContainer = document.getElementById('event-log-content');
-            const logEvtSource = new EventSource('/stream_logs');
-            logEvtSource.onmessage = function(event) {
-                const data = JSON.parse(event.data);
-                addLog(data.log);
-            };
-
-            const printerStatsContainer = document.getElementById('printer-stats-content');
-            const printerEvtSource = new EventSource('/printer_stats');
-
-            printerEvtSource.onmessage = function(event){
-                const data = JSON.parse(event.data);
-
-                    let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
-                    document.getElementById("system-nodes").innerHTML = `> ad5m_tcp: ${(data.MACHINE_STATE.toLowerCase())}<br>`+curr[1]+"<br>";
-
-                printerStatsContainer.innerHTML = "";
-                for (const [key, value] of Object.entries(data)) {
-                    printerStatsContainer.innerHTML += `<div>${key}: ${value}</div>`;
-                }
-                printerStatsContainer.scrollTop = logContainer.scrollHeight;
+            printerStatsContainer.innerHTML = "";
+            for (const [key, value] of Object.entries(data)) {
+                printerStatsContainer.innerHTML += `<div>${key}: ${value}</div>`;
             }
-        </script>
-    </html>
+            printerStatsContainer.scrollTop = printerStatsContainer.scrollHeight;
+        };
+    </script>
+</html>

@@ -48,6 +48,10 @@ def video_feed():
     return Response(camera.stream_frames(100),
                     mimetype='multipart/x-mixed-replace; boundary=endofframe')
 
+@app.route('/camera_status')
+def camera_status():
+    return jsonify({"camera_found": common.camera_found})
+
 @app.route('/')
 def index():
     return html_code
