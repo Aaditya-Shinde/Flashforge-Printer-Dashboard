@@ -86,6 +86,7 @@ async def start_status_poller():
             
             if status is None:
                 common.printer_stats = f"data: {json.dumps({'MACHINE_STATE': 'DISCONNECTED'})}\n\n"
+                continue
             else:
                 data_dictionary = {}
 
@@ -95,9 +96,9 @@ async def start_status_poller():
 
                 common.printer_stats = f"data: {json.dumps(data_dictionary)}\n\n"
                 
-            if getattr(getattr(status, "progress"), "current_layer") != common.last_frame_layer:
+            if getattr(getattr(getattr(status, "job"), "progress"), "current_layer") != common.last_frame_layer:
                 common.last_frame_layer += 1
-                camera.save_timelapse_frame(common.last_frame_layer)
+                asyncio.to_thread(camera.save_timelapse_frame(common.last_frame_layer))
                 
         except Exception as e:
             common.log_event("ERROR: "+str(e))
