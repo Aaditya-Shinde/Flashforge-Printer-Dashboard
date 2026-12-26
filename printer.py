@@ -104,7 +104,7 @@ async def start_status_poller():
             common.log_event("ERROR: "+str(e))
             break
         
-        await asyncio.sleep(10)
+        await asyncio.sleep(0.25)
 
 async def print_file_path(file_path):
     if not os.path.exists(file_path):

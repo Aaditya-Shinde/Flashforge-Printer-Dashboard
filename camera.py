@@ -172,7 +172,7 @@ def stream_frames(stream_quality):
                 _try_reconnect()
                 time.sleep(0.5)
                 continue
-            _try_upgrade_to_usb()
+            # _try_upgrade_to_usb()
             frame_bytes = capture_frame(frame_quality=stream_quality)
         except Exception as e:
             _handle_disconnect(e)
