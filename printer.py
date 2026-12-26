@@ -95,10 +95,11 @@ async def start_status_poller():
                     data_dictionary[attribute_name.upper()] = get_stat(attributes_to_query[attribute_name], status)
 
                 common.printer_stats = f"data: {json.dumps(data_dictionary)}\n\n"
-                
-            if getattr(getattr(getattr(status, "job"), "progress"), "current_layer") != common.last_frame_layer:
-                common.last_frame_layer += 1
-                asyncio.to_thread(camera.save_timelapse_frame(common.last_frame_layer))
+            
+            if hasattr(status, "job"):
+                if getattr(getattr(getattr(status, "job"), "progress"), "current_layer") != common.last_frame_layer:
+                    common.last_frame_layer += 1
+                    asyncio.to_thread(camera.save_timelapse_frame(common.last_frame_layer))
                 
         except Exception as e:
             common.log_event("ERROR: "+str(e))
