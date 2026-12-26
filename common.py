@@ -3,6 +3,7 @@ import time
 
 camera_found = False
 
+last_frame_layer = 0
 printer_stats = None
 
 logs = []

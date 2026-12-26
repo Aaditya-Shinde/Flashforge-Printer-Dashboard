@@ -1,11 +1,10 @@
 import common
+import camera
 import asyncio
 import os
 import json
-import time
 from flashforge import ConnectOptions, PrinterDiscovery, connect_printer
 
-from flashforge.models.machine_info import Temperature
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -95,6 +94,10 @@ async def start_status_poller():
                     data_dictionary[attribute_name.upper()] = get_stat(attributes_to_query[attribute_name], status)
 
                 common.printer_stats = f"data: {json.dumps(data_dictionary)}\n\n"
+                
+            if getattr(getattr(status, "progress"), "current_layer") != common.last_frame_layer:
+                common.last_frame_layer += 1
+                camera.save_timelapse_frame(common.last_frame_layer)
                 
         except Exception as e:
             common.log_event("ERROR: "+str(e))
