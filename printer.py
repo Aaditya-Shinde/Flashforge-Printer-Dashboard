@@ -75,7 +75,7 @@ def get_stat(attribute_info, status):
     elif attribute_info[0] == "basic":
         display_val = getattr(status, attribute_info[1]) 
 
-    return display_val
+    return str(display_val).upper()
 
 
 async def start_status_poller():
@@ -95,10 +95,9 @@ async def start_status_poller():
                     data_dictionary[attribute_name.upper()] = get_stat(attributes_to_query[attribute_name], status)
 
                 common.printer_stats = f"data: {json.dumps(data_dictionary)}\n\n"
-            print(common.printer_stats)
                 
         except Exception as e:
-            print("ERROR: "+str(e))
+            common.log_event("ERROR: "+str(e))
             break
         
         await asyncio.sleep(10)

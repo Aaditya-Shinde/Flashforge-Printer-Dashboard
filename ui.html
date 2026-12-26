@@ -333,7 +333,7 @@
                 const data = JSON.parse(event.data);
 
                     let curr = document.getElementById("system-nodes").innerHTML.split("<br>");
-                    document.getElementById("system-nodes").innerHTML = `> ad5m_tcp: ${(data.MACHINE_STATE.toLower())}<br>`+curr[1]+"<br>";
+                    document.getElementById("system-nodes").innerHTML = `> ad5m_tcp: ${(data.MACHINE_STATE.toLowerCase())}<br>`+curr[1]+"<br>";
 
                 printerStatsContainer.innerHTML = "";
                 for (const [key, value] of Object.entries(data)) {
