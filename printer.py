@@ -10,7 +10,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 printer_backend = None
-attributes_to_query = ["machine_state", "cooling_fan_speed", "print_bed", "extruder"]
+attributes_to_query = {
+    "machine_state": ["basic", "raw_status"], 
+    "cooling_fan_speed": ["fan", "cooling_fan"], 
+    "print_bed": ["temperature", "bed"], 
+    "extruder": ["temperature", "extruder"]
+    }
 
 async def get_target_printer(expected_serial):
     while True:
@@ -60,6 +65,19 @@ async def connect(target_printer):
         await printer_backend.dispose()
 
 
+def get_stat(attribute_info, status):
+    if attribute_info[0] == "temperature":
+        raw_val = getattr(getattr(status, "temperatures"), attribute_info[1])
+        display_val = f"{round(raw_val.current, 1)}/{round(raw_val.target, 1)} °C"
+
+    elif attribute_info[0] == "fan":
+        display_val = getattr(getattr(status, "fans"), attribute_info[1])
+    elif attribute_info[0] == "basic":
+        display_val = getattr(status, attribute_info[1]) 
+
+    return display_val
+
+
 async def start_status_poller():
     global printer_backend
 
@@ -71,21 +89,16 @@ async def start_status_poller():
                 common.printer_stats = f"data: {json.dumps({'MACHINE_STATE': 'DISCONNECTED'})}\n\n"
             else:
                 data_dictionary = {}
-                for attribute in attributes_to_query:
-                    attribute_val = getattr(status, attribute)
-                    
-                    if isinstance(attribute_val, Temperature):
-                        attribute_val_str = f"{round(attribute_val.current, 1)}/{round(attribute_val.set, 1)} °C"
-                    else:
-                        attribute_val_str = attribute_val.name if hasattr(attribute_val, 'name') else str(attribute_val)
 
-                    data_dictionary[attribute.upper()] = attribute_val_str
+                for attribute_name in attributes_to_query:
+
+                    data_dictionary[attribute_name.upper()] = get_stat(attributes_to_query[attribute_name], status)
 
                 common.printer_stats = f"data: {json.dumps(data_dictionary)}\n\n"
-            print("HI")
+            print(common.printer_stats)
                 
         except Exception as e:
-            common.log_event("ERROR: "+str(e))
+            print("ERROR: "+str(e))
             break
         
         await asyncio.sleep(10)
