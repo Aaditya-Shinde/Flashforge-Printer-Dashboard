@@ -6,6 +6,7 @@ import cv2
 import os
 from pathlib import Path
 import common
+import shutil
 
 picam2 = None
 
@@ -80,3 +81,5 @@ def compose_timelapse():
 
     cv2.destroyAllWindows()
     video.release()
+
+    shutil.rmtree(image_folder)

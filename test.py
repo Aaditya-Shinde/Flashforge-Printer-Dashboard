@@ -30,18 +30,12 @@ def main() -> None:
     frame_idx = get_starting_index()
     print("Camera ready.")
     print(f"Starting frame index: {frame_idx}")
-    print("Controls: [0] Take snapshot | [1] Make timelapse and exit")
+    print("Controls: [Enter] Take snapshot | [done] Make timelapse and exit")
 
     try:
         while True:
-            choice = input("\nEnter choice (0 or 1): ").strip()
-
-            if choice == "0":
-                camera.save_timelapse_frame(frame_idx)
-                print(f"Saved timelapse_frames/frame-{frame_idx}.jpg")
-                frame_idx += 1
-
-            elif choice == "1":
+            choice = input("\nEnter choice: ").strip()
+            if choice == "done":
                 has_frames = os.path.isdir("timelapse_frames") and any(
                     f.endswith(".jpg") for f in os.listdir("timelapse_frames")
                 )
@@ -54,7 +48,9 @@ def main() -> None:
                 break
 
             else:
-                print("Invalid input. Enter 0 to take a snapshot or 1 to make timelapse and exit.")
+                camera.save_timelapse_frame(frame_idx)
+                print(f"Saved timelapse_frames/frame-{frame_idx}.jpg")
+                frame_idx += 1
 
     except KeyboardInterrupt:
         print("\nInterrupted by user.")
