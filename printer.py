@@ -58,7 +58,7 @@ async def connect(target_printer):
     )
 
     printer_backend = await connect_printer(target_printer, options)
-    common.log_event(f"Connected to {printer_backend.capabilities.display_name}")
+    common.log_event(f"Connected to {printer_backend.identity.name}")
     try:
         await start_status_poller()
     finally:
